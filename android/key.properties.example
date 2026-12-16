@@ -1,0 +1,7 @@
+# Copy this file to key.properties and fill in the actual values.
+applicationId=church.mfni.app
+# A path relative to android/ or an absolute path. Use forward slashes on Windows.
+storeFile=C:/YOUR_PRIVATE_FOLDER/mission-for-nation-upload.p12
+storePassword=
+keyAlias=upload
+keyPassword=

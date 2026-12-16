@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    audio_service resolves this notification icon from a Dart string at runtime.
+    Keep it in release builds because the Android resource shrinker cannot see
+    that reference in the normal resource graph.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_teaching_playback" />
