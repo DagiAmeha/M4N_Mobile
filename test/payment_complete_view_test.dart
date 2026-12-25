@@ -4,7 +4,6 @@ import 'package:church_app/app/data/services/payment_checkout_service.dart';
 import 'package:church_app/app/data/services/auth_service.dart';
 import 'package:church_app/app/routes/app_pages.dart';
 import 'package:church_app/app/routes/app_routes.dart';
-import 'package:church_app/app/widgets/startup_splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,8 +43,6 @@ void main() {
         if (coldStart) {
           tester.platformDispatcher.defaultRouteNameTestValue = uri.toString();
           addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
-          await tester.pumpWidget(const StartupSplash());
-          await tester.pump();
         }
         await tester.pumpWidget(
           GetMaterialApp(

@@ -1,12 +1,10 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:church_app/app/core/theme/sanctuary.dart';
-import 'package:church_app/app/core/branding.dart';
 import 'package:church_app/app/data/services/auth_service.dart';
 import 'package:church_app/app/modules/auth/controllers/auth_controller.dart';
 import 'package:church_app/app/modules/auth/views/auth_page.dart';
 import 'package:church_app/app/modules/auth/views/sign_in_view.dart';
-import 'package:church_app/app/widgets/startup_splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,95 +129,64 @@ void main() {
     },
   );
 
-  testWidgets(
-    'auth and splash layouts support phone, desktop, and large text',
-    (tester) async {
-      final originalShadowSetting = debugDisableShadows;
-      debugDisableShadows = false;
-      addTearDown(() => debugDisableShadows = originalShadowSetting);
-      await loadBundledFonts(tester);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(
-        tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
-      );
-      for (final size in [
-        const Size(390, 844),
-        const Size(320, 568),
-        const Size(1440, 1000),
-      ]) {
-        tester.view.physicalSize = size;
-        tester.binding.platformDispatcher.textScaleFactorTestValue =
-            size.width == 320 ? 1.5 : 1;
-        final boundary = GlobalKey();
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: boundary,
-            child: GetMaterialApp(
-              debugShowCheckedModeBanner: false,
-              theme: const Sanctuary(false).theme,
-              home: const AuthPage(),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          Theme.of(tester.element(find.byType(Scaffold))).brightness,
-          Brightness.dark,
-        );
-        expect(tester.takeException(), isNull);
-        if (const bool.fromEnvironment('CAPTURE_AUTH')) {
-          await tester.runAsync(() async {
-            final image =
-                await (boundary.currentContext!.findRenderObject()!
-                        as RenderRepaintBoundary)
-                    .toImage();
-            final bytes = await image.toByteData(
-              format: ui.ImageByteFormat.png,
-            );
-            Directory('build/design-review').createSync(recursive: true);
-            File(
-              'build/design-review/auth-refined-${size.width.toInt()}.png',
-            ).writeAsBytesSync(bytes!.buffer.asUint8List());
-            image.dispose();
-          });
-        }
-        await _tap(tester, 'REGISTER');
-        await tester.ensureVisible(find.text('Create account'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-      }
-      tester.view.physicalSize = const Size(390, 844);
-      final splashBoundary = GlobalKey();
+  testWidgets('auth layout supports phone, desktop, and large text', (
+    tester,
+  ) async {
+    final originalShadowSetting = debugDisableShadows;
+    debugDisableShadows = false;
+    addTearDown(() => debugDisableShadows = originalShadowSetting);
+    await loadBundledFonts(tester);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+    );
+    for (final size in [
+      const Size(390, 844),
+      const Size(320, 568),
+      const Size(1440, 1000),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.binding.platformDispatcher.textScaleFactorTestValue =
+          size.width == 320 ? 1.5 : 1;
+      final boundary = GlobalKey();
       await tester.pumpWidget(
-        RepaintBoundary(key: splashBoundary, child: const StartupSplash()),
-      );
-      await tester.runAsync(
-        () => precacheImage(
-          const AssetImage(AppBrand.launchLogo),
-          tester.element(find.byType(StartupSplash)),
+        RepaintBoundary(
+          key: boundary,
+          child: GetMaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: const Sanctuary(false).theme,
+            home: const AuthPage(),
+          ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(Navigator), findsNothing);
-      expect(find.byType(Image), findsOneWidget);
+      expect(
+        Theme.of(tester.element(find.byType(Scaffold))).brightness,
+        Brightness.dark,
+      );
       expect(tester.takeException(), isNull);
       if (const bool.fromEnvironment('CAPTURE_AUTH')) {
         await tester.runAsync(() async {
           final image =
-              await (splashBoundary.currentContext!.findRenderObject()!
+              await (boundary.currentContext!.findRenderObject()!
                       as RenderRepaintBoundary)
                   .toImage();
           final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          Directory('build/design-review').createSync(recursive: true);
           File(
-            'build/design-review/splash-refined.png',
+            'build/design-review/auth-refined-${size.width.toInt()}.png',
           ).writeAsBytesSync(bytes!.buffer.asUint8List());
           image.dispose();
         });
       }
-      debugDisableShadows = originalShadowSetting;
-    },
-  );
+      await _tap(tester, 'REGISTER');
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+    debugDisableShadows = originalShadowSetting;
+  });
 }
