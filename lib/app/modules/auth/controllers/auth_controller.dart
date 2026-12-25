@@ -6,16 +6,20 @@ import '../../../data/services/auth_service.dart';
 import '../../../data/api_constants.dart';
 import '../../../routes/app_routes.dart';
 import '../../../core/utils/website_checkout.dart';
+import '../../../core/utils/auth_error_message.dart';
 
 class AuthController extends GetxController {
+  AuthController({FirebaseAuth? firebaseAuth, GetConnect? accountApi})
+    : _firebaseAuth = firebaseAuth,
+      _connect = accountApi ?? GetConnect(timeout: Duration(seconds: 30));
+
   static const String _baseUrl = '${ApiConstants.baseUrl}/auth';
-  FirebaseAuth get _auth => FirebaseAuth.instance;
-  final _connect = GetConnect(timeout: Duration(seconds: 30));
+  final FirebaseAuth? _firebaseAuth;
+  FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
+  final GetConnect _connect;
   final _authService = Get.find<AuthService>();
 
   var isLoading = false.obs;
-  final isSendingVerification = false.obs;
-  DateTime? _lastVerificationSent;
 
   @override
   void onInit() {
@@ -54,99 +58,7 @@ class AuthController extends GetxController {
     );
   }
 
-  String _errorMessage(Object error) {
-    if (error is FirebaseAuthException) {
-      if (error.code == 'too-many-requests') {
-        return 'Firebase temporarily limited requests. Wait before trying again.';
-      }
-      return '${error.message ?? "Firebase request failed"} (${error.code})';
-    }
-    return error.toString().replaceFirst('Exception: ', '');
-  }
-
-  Future<void> sendVerificationEmail() async {
-    if (isSendingVerification.value) return;
-    if (_lastVerificationSent != null &&
-        DateTime.now().difference(_lastVerificationSent!).inSeconds < 60) {
-      _showMessage(
-        'Please wait',
-        'Wait 60 seconds before requesting another email.',
-      );
-      return;
-    }
-    final user = _auth.currentUser;
-    if (user == null) {
-      _showMessage('Session Expired', 'Please sign in again.');
-      return;
-    }
-
-    isSendingVerification.value = true;
-    try {
-      await user.sendEmailVerification();
-      _lastVerificationSent = DateTime.now();
-      _showMessage(
-        'Verification Sent',
-        'Please check your email inbox and spam folder.',
-      );
-    } catch (error) {
-      _lastVerificationSent = DateTime.now();
-      _showMessage('Verification email failed', _errorMessage(error));
-    } finally {
-      isSendingVerification.value = false;
-    }
-  }
-
-  Future<bool> ensureEmailVerifiedOrRedirect({bool notify = true}) async {
-    final user = _auth.currentUser;
-    if (user == null) {
-      if (notify) {
-        _showMessage('Session Expired', 'Please sign in again.');
-      }
-      Get.offAllNamed(Routes.SIGN_IN);
-      return false;
-    }
-
-    await user.reload();
-    final refreshedUser = _auth.currentUser;
-    final verified = refreshedUser?.emailVerified == true;
-
-    if (!verified) {
-      if (notify) {
-        _showMessage(
-          'Email Not Verified',
-          'Please verify your email to continue.',
-        );
-      }
-      Get.toNamed(Routes.VERIFY_EMAIL);
-      return false;
-    }
-
-    return true;
-  }
-
-  Future<void> verifyEmailAndContinue() async {
-    isLoading(true);
-    try {
-      final verified = await ensureEmailVerifiedOrRedirect(notify: true);
-      if (!verified) {
-        return;
-      }
-
-      final user = _auth.currentUser;
-      if (user == null) {
-        Get.offAllNamed(Routes.SIGN_IN);
-        return;
-      }
-
-      await _completeBackendSession(user);
-    } catch (error) {
-      _showMessage('Error', _errorMessage(error));
-    } finally {
-      isLoading(false);
-    }
-  }
-
-  Future<void> signOutToLogin() => _authService.signOut(everywhere: false);
+  String _errorMessage(Object error) => AuthErrorMessage.userFriendly(error);
 
   Future<void> signUp(
     String username,
@@ -200,6 +112,7 @@ class AuthController extends GetxController {
     final normalizedPhone = '+251$phone';
 
     isLoading(true);
+    _authService.beginSignIn();
     User? createdUser;
     bool databaseRequestStarted = false;
     bool databaseRejected = false;
@@ -213,9 +126,6 @@ class AuthController extends GetxController {
 
       createdUser = credential.user;
       if (createdUser == null) throw Exception('Firebase returned no account.');
-      await createdUser.sendEmailVerification();
-      _lastVerificationSent = DateTime.now();
-
       String? idToken = await credential.user?.getIdToken();
       String? firebaseUid = credential.user?.uid;
 
@@ -235,7 +145,7 @@ class AuthController extends GetxController {
             requestBody,
             headers: {"Authorization": "Bearer $idToken"},
           )
-          .timeout(Duration(seconds: 30)); // ⏳ Give Render.com time to think
+          .timeout(Duration(seconds: 30));
 
       // --- 🔥 FIX: NULL-SAFE RESPONSE HANDLING ---
       if (response.status.isOk && response.body != null) {
@@ -245,8 +155,7 @@ class AuthController extends GetxController {
         if (userData != null) {
           _authService.setUser(userData);
         }
-        await _syncProfileCache(idToken);
-        Get.offAllNamed(Routes.VERIFY_EMAIL);
+        await _completeBackendSession(createdUser, destination: Routes.HOME);
       } else {
         // If the server failed, we show a friendly message instead of crashing
         debugPrint("❌ BACKEND SYNC FAILED: Status ${response.statusCode}");
@@ -290,39 +199,41 @@ class AuthController extends GetxController {
         duration: Duration(seconds: 10),
       );
     } finally {
+      _authService.finishSignIn();
       isLoading(false);
     }
   }
 
   Future<void> signIn(String email, String password) async {
     if (isLoading.value) return;
+    if (!GetUtils.isEmail(email.trim())) {
+      _showMessage('Sign in', 'Enter a valid email address.');
+      return;
+    }
+    if (password.isEmpty) {
+      _showMessage('Sign in', 'Enter your password.');
+      return;
+    }
     isLoading(true);
+    _authService.beginSignIn();
     try {
       UserCredential credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       );
 
-      await credential.user?.reload();
-      final refreshedUser = _auth.currentUser;
-      if (refreshedUser?.emailVerified != true) {
-        _showMessage(
-          'Verify Email',
-          'Please verify your email before signing in.',
-        );
-        Get.offAllNamed(Routes.VERIFY_EMAIL);
-        return;
-      }
-
-      await _completeBackendSession(refreshedUser!);
+      final user = credential.user;
+      if (user == null) throw Exception('Please sign in again.');
+      await _completeBackendSession(user);
     } catch (e) {
-      _showMessage('Login Error', _errorMessage(e));
+      _showMessage('Couldn’t sign in', _errorMessage(e));
     } finally {
+      _authService.finishSignIn();
       isLoading(false);
     }
   }
 
-  Future<void> _completeBackendSession(User user) async {
+  Future<void> _completeBackendSession(User user, {String? destination}) async {
     final String? idToken = await user.getIdToken(true);
     if (idToken == null || idToken.isEmpty) {
       throw Exception('Missing Firebase token. Please sign in again.');
@@ -347,9 +258,9 @@ class AuthController extends GetxController {
       if (_auth.currentUser?.uid != user.uid) return;
       _authService.token.value = idToken;
       _authService.isLoggedIn.value = true;
-      final destination = _authService.postSignInRoute ?? Routes.HOME;
+      final next = destination ?? _authService.postSignInRoute ?? Routes.HOME;
       _authService.postSignInRoute = null;
-      Get.offAllNamed(destination);
+      Get.offAllNamed(next);
       return;
     }
 

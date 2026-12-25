@@ -1,11 +1,11 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/website_checkout.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/donations_repository.dart';
+import '../../../data/services/payment_checkout_service.dart';
 import '../../../routes/app_routes.dart';
 
 class DonationController extends GetxController {
@@ -72,8 +72,7 @@ class DonationController extends GetxController {
         message: note,
       );
       if (isClosed || _auth.signedInUserId != uid) return;
-      if (await launchUrl(checkout, webOnlyWindowName: '_self')) return;
-      if (!isClosed) error.value = 'Couldn’t open payment checkout. Try again.';
+      await usePaymentCheckout().open(checkout, type: 'donation');
     } on DonationCheckoutException catch (failure) {
       if (!isClosed) error.value = failure.message;
     } catch (_) {

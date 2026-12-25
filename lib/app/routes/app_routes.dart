@@ -5,6 +5,7 @@ abstract class Routes {
   static const deleteAccount = '/delete-account';
   static const PAYMENT_RESULT = '/payment-result';
   static const PAYMENT_COMPLETE = '/payment-complete';
+  static const PAYMENT_RETURN = '/payment-return';
   static const BOOK_CHECKOUT = '/book-checkout';
   static const HOME = '/home';
   static const SIGN_IN = '/sign-in';

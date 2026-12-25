@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:get_storage/get_storage.dart';
 
 class ThemeProvider extends ValueNotifier<ThemeMode> {
-  ThemeProvider._() : super(ThemeMode.system);
+  ThemeProvider._() : super(ThemeMode.dark);
   static final instance = ThemeProvider._();
   void restore() {
     value = ThemeMode.values.firstWhere(
       (m) => m.name == GetStorage().read('appearance'),
-      orElse: () => ThemeMode.system,
+      orElse: () => ThemeMode.dark,
     );
   }
 
@@ -41,20 +41,53 @@ class Sanctuary {
   static const clear = Colors.transparent;
   static const onImage = Colors.white;
   Color get background =>
-      dark ? const Color(0xff0f0e0c) : const Color(0xfffbf8f2);
-  Color get card => dark ? const Color(0xff1a1814) : Colors.white;
-  Color get input => dark ? const Color(0xff242019) : const Color(0xfff3ede0);
+      dark ? const Color(0xff100d08) : const Color(0xfffbf8f2);
+  Color get card => dark ? const Color(0xff201a12) : Colors.white;
+  Color get input => dark ? const Color(0xff2a2319) : const Color(0xfff3ede0);
   Color get dock => card;
-  Color get outline => dark ? const Color(0x14ffffff) : const Color(0xffe8dfcc);
+  Color get outline => dark ? const Color(0x33ffd966) : const Color(0xffe8dfcc);
   Color get text => dark ? const Color(0xfff4f1ea) : const Color(0xff1f1b14);
   Color get secondary =>
-      dark ? const Color(0xffb5aea0) : const Color(0xff5e5648);
+      dark ? const Color(0xffc5bbaa) : const Color(0xff5e5648);
   Color get tertiary =>
-      dark ? const Color(0xff8f887a) : const Color(0xff6b6252);
-  Color get gold => const Color(0xffd4a017);
-  Color get onGold => const Color(0xff1a1200);
+      dark ? const Color(0xffa99b85) : const Color(0xff6b6252);
+  Color get gold => const Color(0xffffd966);
+  Color get onGold => const Color(0xff120d05);
   Color get goldText => dark ? gold : const Color(0xff7a5600);
-  Color get goldLight => const Color(0xfff0cf7a);
+  Color get goldLight => const Color(0xffffe8a6);
+  static const primaryGradient = LinearGradient(
+    colors: [Color(0xffffd966), Color(0xff996515)],
+  );
+  static const brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xff120d05), Color(0xff4a320b)],
+  );
+
+  Widget _buttonBackground(
+    BuildContext context,
+    Set<WidgetState> states,
+    Widget? child,
+  ) {
+    final button = context.widget;
+    final explicitColor = button is ButtonStyleButton
+        ? button.style?.backgroundColor?.resolve(states)
+        : null;
+    if (states.contains(WidgetState.disabled) ||
+        explicitColor != null &&
+            explicitColor != gold &&
+            explicitColor != clear) {
+      return child ?? const SizedBox.shrink();
+    }
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: primaryGradient,
+        borderRadius: BorderRadius.all(Radius.circular(1000)),
+      ),
+      child: child,
+    );
+  }
+
   // Compatibility aliases keep every existing screen on the same palette.
   Color get primary => goldText;
   Color get onPrimary => onGold;
@@ -90,9 +123,11 @@ class Sanctuary {
       role.style(sample: sample, ethiopic: ethiopic, color: color ?? text);
 
   TextStyle display([String sample = '']) => _type(AppTextRole.display, sample);
-  TextStyle heading([String sample = '']) => _type(AppTextRole.headline, sample);
+  TextStyle heading([String sample = '']) =>
+      _type(AppTextRole.headline, sample);
   TextStyle title([String sample = '']) => _type(AppTextRole.title, sample);
-  TextStyle subtitle([String sample = '']) => _type(AppTextRole.subtitle, sample);
+  TextStyle subtitle([String sample = '']) =>
+      _type(AppTextRole.subtitle, sample);
   TextStyle body([String sample = '']) => _type(AppTextRole.body, sample);
   TextStyle bodySmall([String sample = '']) =>
       _type(AppTextRole.bodySmall, sample, secondary);
@@ -227,7 +262,7 @@ class Sanctuary {
           shape: shape,
           minimumSize: const Size(48, 52),
           textStyle: labelStyle,
-        ),
+        ).copyWith(backgroundBuilder: _buttonBackground),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -237,7 +272,7 @@ class Sanctuary {
           elevation: 0,
           minimumSize: const Size(48, 52),
           textStyle: labelStyle,
-        ),
+        ).copyWith(backgroundBuilder: _buttonBackground),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(

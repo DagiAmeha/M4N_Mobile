@@ -54,7 +54,7 @@ class PremiumStrings extends Translations {
       'membershipReaderAccess':
           'To purchase membership, visit @website. After subscribing, sign in here with the same account and refresh this page to access premium teachings.',
       'donationWebsiteInformation':
-          'To support Mission For Nation, visit @website in a browser. Donations do not unlock app content.',
+          'To support MISSION FOR NATION, visit @website in your browser.',
       'refreshMembership': 'Refresh access',
       'selectedPlanUnavailable':
           'That plan is unavailable. Choose one of the available plans below.',
@@ -191,7 +191,7 @@ class PremiumStrings extends Translations {
       'membershipReaderAccess':
           'አባልነት ለመግዛት @website ይጎብኙ። ከተመዘገቡ በኋላ በተመሳሳይ መለያ እዚህ ይግቡና የፕሪሚየም ትምህርቶችን ለማግኘት ይህን ገጽ ያድሱ።',
       'donationWebsiteInformation':
-          'Mission For Nationን ለመደገፍ @website በአሳሽዎ ይጎብኙ። ልገሳ የመተግበሪያውን ይዘት አይከፍትም።',
+          'MISSION FOR NATIONን ለመደገፍ @website በአሳሽዎ ይጎብኙ።',
       'refreshMembership': 'መዳረሻን አድስ',
       'selectedPlanUnavailable': 'ይህ ዕቅድ አይገኝም። ከታች ካሉት ዕቅዶች አንዱን ይምረጡ።',
       'noMembershipPlans': 'የአባልነት ዕቅዶች አይገኙም። እንደገና ያረጋግጡ',

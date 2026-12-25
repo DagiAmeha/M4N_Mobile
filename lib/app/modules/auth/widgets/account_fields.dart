@@ -34,6 +34,8 @@ class AccountTextField extends StatelessWidget {
     this.textInputAction,
     this.onSubmitted,
     this.obscureText = false,
+    this.autofillHints,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -46,12 +48,26 @@ class AccountTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final bool obscureText;
+  final Iterable<String>? autofillHints;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final theme = Sanctuary.of(context);
+    final passwordField =
+        autofillHints?.any(
+          (hint) =>
+              hint == AutofillHints.password ||
+              hint == AutofillHints.newPassword,
+        ) ??
+        false;
     return TextField(
       controller: controller,
+      enabled: enabled,
+      autofillHints: autofillHints,
+      autocorrect: !passwordField && keyboardType != TextInputType.emailAddress,
+      enableSuggestions: !passwordField,
+      textCapitalization: TextCapitalization.none,
       obscureText: obscureText,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
@@ -64,10 +80,10 @@ class AccountTextField extends StatelessWidget {
         prefixIcon: prefixIcon ?? Icon(icon, color: theme.secondary, size: 20),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: theme.card,
+        fillColor: theme.input,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.secondary),
+          borderSide: BorderSide(color: theme.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

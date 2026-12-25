@@ -1,13 +1,8 @@
 class PaymentHistoryResponse {
   final List<BookPurchase> purchases;
   final List<DonationHistory> donations;
-  final List<SubscriptionPayment> subscriptions;
 
-  PaymentHistoryResponse({
-    required this.purchases,
-    required this.donations,
-    this.subscriptions = const [],
-  });
+  PaymentHistoryResponse({required this.purchases, required this.donations});
 
   factory PaymentHistoryResponse.fromJson(Map<String, dynamic> json) {
     return PaymentHistoryResponse(
@@ -23,11 +18,6 @@ class PaymentHistoryResponse {
           (json['donations'] as List?)
               ?.where((e) => e['status'] == 'completed')
               .map((e) => DonationHistory.fromJson(e))
-              .toList() ??
-          [],
-      subscriptions:
-          (json['subscriptions'] as List?)
-              ?.map((e) => SubscriptionPayment.fromJson(e))
               .toList() ??
           [],
     );
@@ -83,32 +73,5 @@ class DonationHistory {
         status: json['status'] ?? 'pending',
         date: DateTime.parse(json['paidAt'] ?? json['createdAt']).toLocal(),
         currency: json['currency'] ?? 'ETB',
-      );
-}
-
-class SubscriptionPayment {
-  final String planName;
-  final double amount;
-  final String currency;
-  final DateTime date;
-  final String? status;
-
-  SubscriptionPayment(
-    this.planName,
-    this.amount,
-    this.currency,
-    this.date, {
-    this.status,
-  });
-
-  factory SubscriptionPayment.fromJson(Map<String, dynamic> json) =>
-      SubscriptionPayment(
-        json['planName'] ?? json['plan']?['name'] ?? 'Subscription',
-        (json['amount'] ?? 0).toDouble(),
-        json['currency'] ?? json['plan']?['currency'] ?? 'ETB',
-        DateTime.parse(
-          json['paidAt'] ?? json['startDate'] ?? json['createdAt'],
-        ).toLocal(),
-        status: json['status'] as String?,
       );
 }

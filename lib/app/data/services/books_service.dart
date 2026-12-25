@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart' show Dio, DioException, Options;
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 import '../api_constants.dart';
 
 class BooksService extends GetConnect {
@@ -8,6 +9,7 @@ class BooksService extends GetConnect {
     httpClient.baseUrl = ApiConstants.baseUrl;
     httpClient.timeout = const Duration(seconds: 30);
     httpClient.defaultContentType = 'application/json';
+    httpClient.sendContentLength = !kIsWeb;
     super.onInit();
   }
 

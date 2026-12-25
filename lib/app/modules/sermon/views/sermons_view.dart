@@ -3,12 +3,10 @@ import 'package:get/get.dart';
 import '../../../core/theme/sanctuary.dart';
 import '../../../core/theme/sanctuary_icons.dart';
 import '../../../data/models/sermon_model.dart';
-import '../../../data/services/entitlement_service.dart';
 import '../../../data/services/offline_teachings_service.dart';
 import '../../../widgets/image_story_card.dart';
 import '../../../widgets/lock_overlay.dart';
 import '../../../widgets/sanctuary_components.dart';
-import '../../subscriptions/views/plans_sheet.dart';
 import '../controllers/sermons_controller.dart';
 import 'downloads_view.dart';
 import 'series_detail_view.dart';
@@ -21,24 +19,13 @@ class SermonsView extends StatefulWidget {
 
 class _SermonsViewState extends State<SermonsView> {
   final controller = Get.find<SermonsController>();
-  int filter = 0;
-  bool bannerDismissed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    useEntitlement().refresh();
-  }
 
   @override
   Widget build(BuildContext context) {
     final t = Sanctuary.of(context);
     return Obx(() {
-      useEntitlement().value.value;
       final groups = <String, List<SermonModel>>{};
       for (final s in controller.sermons) {
-        final premium = s.isPremium && !s.isFreePreview;
-        if (filter == 1 && premium || filter == 2 && !premium) continue;
         final key = s.seriesId.isEmpty ? s.id : s.seriesId;
         groups.putIfAbsent(key, () => []).add(s);
       }
@@ -54,10 +41,6 @@ class _SermonsViewState extends State<SermonsView> {
           }).toList()..sort(
             (a, b) => b.value.first.rawDate.compareTo(a.value.first.rawDate),
           );
-      final expiry = useEntitlement().current.expiresAt;
-      final daysLeft = expiry == null
-          ? null
-          : expiry.difference(DateTime.now()).inDays + 1;
       void open(MapEntry<String, List<SermonModel>> entry) {
         if (entry.value.every((s) => s.comingSoon)) return;
         final name = controller.seriesFor(entry.value.first);
@@ -135,7 +118,6 @@ class _SermonsViewState extends State<SermonsView> {
         ],
         refresh: () async {
           await controller.loadInitialData();
-          await useEntitlement().refresh();
         },
         children: [
           SizedBox(
@@ -149,56 +131,6 @@ class _SermonsViewState extends State<SermonsView> {
               ),
             ),
           ),
-          if (!bannerDismissed &&
-              useEntitlement().active &&
-              daysLeft != null &&
-              daysLeft >= 0 &&
-              daysLeft <= 7)
-            Container(
-              margin: const EdgeInsets.only(top: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: t.input,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'accessEnds'.trParams({'days': '$daysLeft'}),
-                      style: t.caption(),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => showPlansSheet(context, source: 'expiry'),
-                    child: Text('extend'.tr),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() => bannerDismissed = true),
-                    icon: const Icon(QuietIcons.x, size: 18),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (var i = 0; i < 3; i++)
-                ChoiceChip(
-                  selected: filter == i,
-                  onSelected: (_) => setState(() => filter = i),
-                  avatar: i == 2
-                      ? Icon(
-                          QuietIcons.lockSimple,
-                          size: 14,
-                          color: filter == i ? t.onGold : t.goldText,
-                        )
-                      : null,
-                  label: Text(['all', 'free', 'premium'][i].tr),
-                ),
-            ],
-          ),
           const SizedBox(height: 16),
           StateView(
             loading: controller.isLoading.value,
@@ -208,11 +140,7 @@ class _SermonsViewState extends State<SermonsView> {
             title:
                 (groups.isNotEmpty && query.isNotEmpty
                         ? 'noMatchingTeachings'
-                        : [
-                            'noTeachings',
-                            'noFreeTeachings',
-                            'noPremiumTeachings',
-                          ][filter])
+                        : 'noTeachings')
                     .tr,
             hint: groups.isNotEmpty && query.isNotEmpty
                 ? 'tryAnotherTeachingSearch'.tr

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../../core/theme/sanctuary.dart';
 import '../../../core/theme/sanctuary_icons.dart';
 import '../../../widgets/main_bottom_nav.dart';
 import '../controllers/donation_controller.dart';
+import 'donation_information.dart';
+import '../../../core/branding.dart';
 
 class DonationView extends GetView<DonationController> {
   const DonationView({super.key});
@@ -13,6 +16,7 @@ class DonationView extends GetView<DonationController> {
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb) return const DonationInformationPage();
     final colors = Sanctuary.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -40,12 +44,12 @@ class DonationView extends GetView<DonationController> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Mission For Nation',
+                    AppBrand.ministry,
                     textAlign: TextAlign.center,
                     style: colors.display().copyWith(color: colors.goldText),
                   ),
                   Text(
-                    'Support our ministry',
+                    'SUPPORT OUR MINISTRY',
                     textAlign: TextAlign.center,
                     style: colors.subtitle().copyWith(color: colors.secondary),
                   ),

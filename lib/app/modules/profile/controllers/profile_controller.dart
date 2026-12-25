@@ -31,7 +31,6 @@ class ProfileController extends GetxController {
   // Stats Data
   var totalDonations = 0.0.obs;
   var eventsRegistered = 0.obs;
-  var isPremium = false.obs;
   var isUploadingImage = false.obs;
   var eventHistory = <EventRegistrationModel>[].obs;
 
@@ -57,7 +56,6 @@ class ProfileController extends GetxController {
         '';
     phone.value = cached['phone_number']?.toString() ?? '';
     profileImage.value = cached['profile_image']?.toString() ?? '';
-    isPremium.value = cached['is_premium'] == true;
   }
 
   Future<void> updateProfileDetails({String? username, String? phone}) async {
@@ -101,8 +99,6 @@ class ProfileController extends GetxController {
           totalDonations.value = (profileStats['total_donations'] ?? 0)
               .toDouble();
           eventsRegistered.value = profileStats['events_registered'] ?? 0;
-          isPremium.value = profileStats['is_premium'] == true;
-          authService.setUser({'is_premium': isPremium.value});
         }
       } catch (e) {
         debugPrint('Profile stats unavailable: $e');

@@ -61,6 +61,7 @@ android {
 
     buildTypes {
         release {
+            isCrunchPngs = false
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("upload")
         }
     }

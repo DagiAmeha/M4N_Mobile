@@ -4,16 +4,12 @@ import 'package:get/get.dart';
 import '../core/theme/sanctuary.dart';
 import '../core/theme/sanctuary_icons.dart';
 import '../data/models/sermon_model.dart';
-import '../data/services/entitlement_service.dart';
 
 enum ContentAccess { free, locked, unlocked, soon }
 
 ContentAccess contentAccess(SermonModel item) {
   if (item.comingSoon) return ContentAccess.soon;
-  if (!item.isPremium || item.isFreePreview) return ContentAccess.free;
-  return Get.isRegistered<EntitlementService>() && useEntitlement().active
-      ? ContentAccess.unlocked
-      : ContentAccess.locked;
+  return ContentAccess.free;
 }
 
 class LockOverlay extends StatelessWidget {

@@ -269,79 +269,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('profile edits save and the plan and About content are visible', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(390, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await loadBundledFonts(tester);
-    Get.put<AuthService>(_Session());
-    final profile = Get.put<ProfileRepository>(_Profile()) as _Profile;
-    final membership = Get.put<EntitlementService>(_Membership());
-    membership.value.value = Entitlement.fromJson({
-      'status': 'active',
-      'planName': 'Monthly membership',
-      'plan': {'_id': 'plan', 'name': 'Renamed membership'},
-      'endDate': DateTime.now().add(const Duration(days: 30)).toIso8601String(),
-    });
-    Get.put(ProfileController());
-    await tester.pumpWidget(_screen(const ProfileView(), scale: 1.5));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'profile edits save without membership UI and About stays available',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await loadBundledFonts(tester);
+      Get.put<AuthService>(_Session());
+      final profile = Get.put<ProfileRepository>(_Profile()) as _Profile;
+      final membership = Get.put<EntitlementService>(_Membership());
+      membership.value.value = Entitlement.fromJson({
+        'status': 'active',
+        'planName': 'Monthly membership',
+        'plan': {'_id': 'plan', 'name': 'Renamed membership'},
+        'endDate': DateTime.now()
+            .add(const Duration(days: 30))
+            .toIso8601String(),
+      });
+      Get.put(ProfileController());
+      await tester.pumpWidget(_screen(const ProfileView(), scale: 1.5));
+      await tester.pumpAndSettle();
 
-    final account = find.text('Welcome, Member');
-    final plan = find.text('Monthly membership');
-    expect(tester.getTopLeft(account).dy, lessThan(tester.getTopLeft(plan).dy));
-    final planAction = tester.getRect(
-      find.widgetWithText(OutlinedButton, 'Extend'),
-    );
-    expect(planAction.left, greaterThan(tester.getRect(plan).right));
-    expect(planAction.top, lessThan(tester.getRect(plan).bottom));
-    expect(find.text('Restore / refresh access'), findsNothing);
-    expect(find.textContaining('Active until '), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      final account = find.text('Welcome, Member');
+      expect(account, findsOneWidget);
+      expect(find.text('Monthly membership'), findsNothing);
+      expect(find.text('CURRENT PLAN'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'Extend'), findsNothing);
+      expect(find.text('Restore / refresh access'), findsNothing);
+      expect(find.textContaining('Active until '), findsNothing);
+      expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Edit username'));
-    await tester.pumpAndSettle();
-    final field = find.byType(TextFormField);
-    final save = find.text('Save');
-    await tester.enterText(field, 'A');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('Use 3–30 characters.'), findsOneWidget);
-    expect(profile.writes, isEmpty);
+      await tester.tap(find.byTooltip('Edit username'));
+      await tester.pumpAndSettle();
+      final field = find.byType(TextFormField);
+      final save = find.text('Save');
+      await tester.enterText(field, 'A');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Use 3–30 characters.'), findsOneWidget);
+      expect(profile.writes, isEmpty);
 
-    await tester.enterText(field, 'Taken');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('That username is taken.'), findsOneWidget);
+      await tester.enterText(field, 'Taken');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('That username is taken.'), findsOneWidget);
 
-    await tester.enterText(field, 'Updated member');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('Welcome, Updated member'), findsOneWidget);
+      await tester.enterText(field, 'Updated member');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome, Updated member'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Edit phone number'));
-    await tester.pumpAndSettle();
-    await tester.enterText(field, '+251 91 987 6543');
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(find.text('+251919876543'), findsOneWidget);
-    expect(profile.writes, [
-      {'username': 'Updated member'},
-      {'phone_number': '+251919876543'},
-    ]);
+      await tester.tap(find.byTooltip('Edit phone number'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, '+251 91 987 6543');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('+251919876543'), findsOneWidget);
+      expect(profile.writes, [
+        {'username': 'Updated member'},
+        {'phone_number': '+251919876543'},
+      ]);
 
-    final about = find.text('About');
-    await tester.scrollUntilVisible(about.hitTestable(), 200);
-    await tester.pumpAndSettle();
-    await tester.tap(about);
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('የተልዕኮ ለትውልድ', findRichText: true),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      final about = find.text('About');
+      await tester.scrollUntilVisible(about.hitTestable(), 200);
+      await tester.pumpAndSettle();
+      await tester.tap(about);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('የተልዕኮ ለትውልድ', findRichText: true),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('hearts add and remove teachings and retain saved favorites', (
     tester,

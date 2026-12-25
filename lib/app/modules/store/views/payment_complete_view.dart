@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/website_checkout.dart';
+import '../../../core/utils/payment_return.dart';
 import '../../../data/services/auth_service.dart';
-import '../../../data/services/entitlement_service.dart';
 import '../../../routes/app_routes.dart';
 import '../controllers/store_controller.dart';
 
@@ -26,10 +26,12 @@ class _PaymentCompleteViewState extends State<PaymentCompleteView> {
       if (!mounted) return;
       final auth = Get.find<AuthService>();
       final type = widget.type;
+      final result = PaymentCheckoutResult.fromParameters(Get.parameters);
       final destination =
-          const ['book', 'subscription', 'donation'].contains(type)
-          ? paymentAccountRoute(type)
-          : Routes.HOME;
+          result?.route ??
+          (const ['book', 'donation'].contains(type)
+              ? paymentAccountRoute(type)
+              : Routes.HOME);
       if (!auth.isLoggedIn.value) {
         auth.postSignInRoute = paymentSignInDestination(destination);
         Get.offAllNamed(signInRouteFor(destination));
@@ -37,9 +39,6 @@ class _PaymentCompleteViewState extends State<PaymentCompleteView> {
       }
       if (type == 'book' && Get.isRegistered<StoreController>()) {
         unawaited(Get.find<StoreController>().fetchStoreData());
-      }
-      if (type == 'subscription') {
-        unawaited(Get.find<EntitlementService>().refresh());
       }
       Get.offAllNamed(destination);
     });

@@ -1,13 +1,12 @@
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:church_app/app/widgets/app_feedback.dart';
-import '../../../core/utils/website_checkout.dart';
 import '../../../data/mock_data.dart';
 import '../../../data/models/book_model.dart';
 import '../../../data/services/books_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/offline_books_service.dart';
+import '../../../data/services/payment_checkout_service.dart';
 import '../../../routes/app_routes.dart';
 
 class StoreController extends GetxController {
@@ -21,7 +20,7 @@ class StoreController extends GetxController {
   var isLoading = true.obs;
   final error = RxnString();
   var allBooks = <BookModel>[].obs;
-  bool get canBuyBooks => kIsWeb || nativeWebsiteCheckoutEnabled;
+  bool get canBuyBooks => kIsWeb;
 
   String get _account =>
       (authService.userProfile['firebaseUid'] ??
@@ -82,12 +81,6 @@ class StoreController extends GetxController {
     final account = _account;
     isLoading(true);
     try {
-      if (!kIsWeb) {
-        if (!await openWebsiteCheckout(bookId: book.id)) {
-          throw StateError('Could not open the website checkout.');
-        }
-        return;
-      }
       final url = await booksRepository.startPayment(book.id);
       if (_account != account || isClosed) return;
       if (url == null) {
@@ -95,13 +88,11 @@ class StoreController extends GetxController {
         await _syncOwnedBook(account, book.id).catchError((Object _) => false);
         return;
       }
-      if (!await launchUrl(url, webOnlyWindowName: '_self')) {
-        throw StateError('Could not open payment checkout.');
-      }
+      await usePaymentCheckout().open(url, type: 'book');
     } catch (e) {
       showAppFeedback("Payment Error", e, type: AppFeedbackType.error);
     } finally {
-      isLoading(false);
+      if (!isClosed) isLoading(false);
     }
   }
 

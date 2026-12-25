@@ -20,14 +20,10 @@ class PaymentHistoryView extends GetView<PaymentHistoryController> {
           StateView(
             loading: controller.isLoading.value,
             error: controller.error.value,
-            empty:
-                controller.purchases.isEmpty &&
-                controller.donations.isEmpty &&
-                controller.subscriptions.isEmpty,
+            empty: controller.purchases.isEmpty && controller.donations.isEmpty,
             retry: controller.fetchHistory,
             title: 'No transactions yet',
-            hint:
-                'Completed book purchases, gifts, and subscriptions will appear here.',
+            hint: 'Completed book purchases and donations will appear here.',
             hintTextAlign: TextAlign.center,
             hintAlignment: Alignment.topCenter,
             content: Column(
@@ -38,9 +34,6 @@ class PaymentHistoryView extends GetView<PaymentHistoryController> {
                 if (controller.donations.isNotEmpty)
                   _sectionHeader('Ministry gifts'),
                 ...controller.donations.map(_buildDonationCard),
-                if (controller.subscriptions.isNotEmpty)
-                  _sectionHeader('Subscriptions'),
-                ...controller.subscriptions.map(_buildSubscriptionCard),
               ],
             ),
           ),
@@ -78,14 +71,6 @@ class PaymentHistoryView extends GetView<PaymentHistoryController> {
       color: ThemeProvider.colors.primary,
     );
   }
-
-  Widget _buildSubscriptionCard(SubscriptionPayment payment) => _baseCard(
-    title: payment.planName,
-    subtitle: _paymentDate(payment.date, payment.status),
-    trailing: '${payment.amount} ${payment.currency}',
-    icon: QuietIcons.medal,
-    color: ThemeProvider.colors.primary,
-  );
 
   String _paymentDate(DateTime date, String? status) {
     final formatted = DateFormat('MMM dd, yyyy').format(date);

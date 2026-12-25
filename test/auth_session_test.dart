@@ -8,10 +8,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 
 class _User extends Fake implements User {
+  _User({this.confirmed = true});
+  final bool confirmed;
   @override
   String get uid => 'member';
   @override
-  bool get emailVerified => true;
+  bool get emailVerified => confirmed;
   Object? tokenError;
   @override
   Future<String?> getIdToken([bool forceRefresh = false]) async {
@@ -92,6 +94,28 @@ void main() {
       expect(session.isLoggedIn.value, isTrue);
       expect(session.signedInUserId, 'member');
       expect(session.authToken, 'fresh-token');
+    },
+  );
+
+  test(
+    'accounts without email confirmation restore and can access their own downloads',
+    () async {
+      final api = _Api();
+      final session = AuthService(
+        firebaseAuth: _Firebase(Future.value(_User(confirmed: false))),
+        sessionApi: api,
+      );
+      addTearDown(session.onClose);
+      await session.hydrateSession();
+      expect(session.isLoggedIn.value, isTrue);
+      expect(session.signedInUserId, 'member');
+      expect(await session.tokenForUser('member'), 'fresh-token');
+      await expectLater(
+        session.tokenForUser('another-member'),
+        throwsStateError,
+      );
+      await session.signOut(everywhere: true);
+      expect(api.revocations, 1);
     },
   );
 

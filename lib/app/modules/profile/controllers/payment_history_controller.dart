@@ -8,7 +8,6 @@ class PaymentHistoryController extends GetxController {
   var isLoading = true.obs;
   var purchases = <BookPurchase>[].obs;
   var donations = <DonationHistory>[].obs;
-  final subscriptions = <SubscriptionPayment>[].obs;
 
   @override
   void onInit() {
@@ -31,10 +30,6 @@ class PaymentHistoryController extends GetxController {
 
         purchases.assignAll(sortedPurchases);
         donations.assignAll(sortedDonations);
-        subscriptions.assignAll(
-          List<SubscriptionPayment>.of(history.subscriptions)
-            ..sort((a, b) => b.date.compareTo(a.date)),
-        );
       }
     } catch (_) {
       error.value = 'Unable to load payment history.';

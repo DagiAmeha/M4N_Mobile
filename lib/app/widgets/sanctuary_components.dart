@@ -5,7 +5,6 @@ import '../core/theme/typography.dart';
 import '../core/theme/sanctuary_icons.dart';
 import '../data/models/sermon_model.dart';
 import 'lock_overlay.dart';
-import '../modules/subscriptions/views/plans_sheet.dart';
 
 class ScreenScaffold extends StatelessWidget {
   const ScreenScaffold(
@@ -245,11 +244,34 @@ class TeachingImage extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         access == ContentAccess.soon
-            ? Opacity(opacity: .55, child: ColorFiltered(
-                colorFilter: const ColorFilter.matrix([
-                  .21,.72,.07,0,0,.21,.72,.07,0,0,
-                  .21,.72,.07,0,0,0,0,0,1,0,
-                ]), child: cover(item.imageUrl)))
+            ? Opacity(
+                opacity: .55,
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.matrix([
+                    .21,
+                    .72,
+                    .07,
+                    0,
+                    0,
+                    .21,
+                    .72,
+                    .07,
+                    0,
+                    0,
+                    .21,
+                    .72,
+                    .07,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                  ]),
+                  child: cover(item.imageUrl),
+                ),
+              )
             : cover(item.imageUrl),
         LockOverlay(title: item.title, state: access, small: true),
         if (play && access != ContentAccess.locked)
@@ -274,7 +296,9 @@ class TeachingImage extends StatelessWidget {
               color: t.scrim,
               child: Text(
                 item.duration,
-                style: t.caption(item.duration).copyWith(color: Sanctuary.onImage),
+                style: t
+                    .caption(item.duration)
+                    .copyWith(color: Sanctuary.onImage),
               ),
             ),
           ),
@@ -294,9 +318,7 @@ class ContentRow extends StatelessWidget {
     final access = contentAccess(item);
     return SurfaceCard(
       padding: 8,
-      onTap: access == ContentAccess.soon ? null :
-          access == ContentAccess.locked
-              ? () => showPlansSheet(context, source: 'part_row') : open,
+      onTap: access == ContentAccess.soon ? null : open,
       Row(
         children: [
           SizedBox(width: 96, height: 64, child: TeachingImage(item)),

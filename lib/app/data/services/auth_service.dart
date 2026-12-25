@@ -39,6 +39,17 @@ class AuthService extends GetxService with WidgetsBindingObserver {
   int _sessionRevision = 0;
   bool _checkingSession = false;
   bool _deletingAccount = false;
+  bool _establishingSession = false;
+
+  // Firebase emits a token before registration/profile sync has completed.
+  // Keep those events from opening a partially registered session.
+  void beginSignIn() {
+    _establishingSession = true;
+    _sessionRevision++;
+    isLoggedIn.value = false;
+  }
+
+  void finishSignIn() => _establishingSession = false;
 
   // Holds the MongoDB user data (username, _id, is_premium, etc.)
   var userProfile = <String, dynamic>{}.obs;
@@ -133,7 +144,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
       // Keep Firebase's persisted session through temporary network failures.
     }
     if (_isCurrentSession(user.uid, revision)) {
-      isLoggedIn.value = user.emailVerified && _uidMatches(user.uid);
+      isLoggedIn.value = _uidMatches(user.uid);
     }
   }
 
@@ -192,7 +203,12 @@ class AuthService extends GetxService with WidgetsBindingObserver {
 
   void _initAuthListener() {
     _tokenChanges = _auth.idTokenChanges().listen((User? user) async {
-      if (isClosed || _signingOut != null || _deletingAccount) return;
+      if (isClosed ||
+          _signingOut != null ||
+          _deletingAccount ||
+          _establishingSession) {
+        return;
+      }
       if (user == null) {
         if (_auth.currentUser != null) return;
         if (isLoggedIn.value) {
@@ -205,7 +221,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
 
       final revision = _sessionRevision;
       if (!_isCurrentSession(user.uid, revision)) return;
-      if (!user.emailVerified || !_uidMatches(user.uid)) {
+      if (!_uidMatches(user.uid)) {
         isLoggedIn.value = false;
       }
       try {
@@ -217,7 +233,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
         _queueStorageWrite(
           () => _secureStorage.write(key: _tokenKey, value: freshToken),
         );
-        isLoggedIn.value = user.emailVerified && _uidMatches(user.uid);
+        isLoggedIn.value = _uidMatches(user.uid);
       } on FirebaseAuthException catch (error) {
         if (_sessionEnded(error) && _isCurrentSession(user.uid, revision)) {
           await signOut(everywhere: false);
@@ -230,6 +246,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
 
   bool _isCurrentSession(String uid, int revision) =>
       !isClosed &&
+      !_establishingSession &&
       _sessionRevision == revision &&
       _auth.currentUser?.uid == uid;
 
@@ -322,11 +339,11 @@ class AuthService extends GetxService with WidgetsBindingObserver {
   Future<void> _signOut(bool everywhere) async {
     final user = _auth.currentUser;
     final revision = ++_sessionRevision;
-    final syncRequested = everywhere && user?.emailVerified == true;
+    final syncRequested = everywhere && user != null;
     final notifications = Get.isRegistered<NotificationService>()
         ? Get.find<NotificationService>()
         : null;
-    final synced = !syncRequested || await _revokeSessions(user!, revision);
+    final synced = !syncRequested || await _revokeSessions(user, revision);
     await notifications?.prepareForSignOut();
     final currentUid = _auth.currentUser?.uid;
     if (isClosed ||
@@ -465,9 +482,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
   String? get signedInUserId {
     if (!isLoggedIn.value) return null;
     final user = _auth.currentUser;
-    return user != null && user.emailVerified && _uidMatches(user.uid)
-        ? user.uid
-        : null;
+    return user != null && _uidMatches(user.uid) ? user.uid : null;
   }
 
   Future<String> tokenForUser(String uid, {bool forceRefresh = false}) async {

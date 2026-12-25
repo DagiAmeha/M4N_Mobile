@@ -121,7 +121,6 @@ void main() {
     final destinations = {
       'donation': Routes.PAYMENT_HISTORY,
       'book': '${Routes.STORE}?library=1',
-      'subscription': Routes.SUBSCRIPTIONS,
     };
     for (final entry in destinations.entries) {
       final item = AppNotificationItem.fromJson({
@@ -133,5 +132,14 @@ void main() {
       })!;
       expect(item.destination, entry.value);
     }
+    expect(
+      AppNotificationItem.fromJson({
+        'id': 'old-membership-alert',
+        'type': 'subscription',
+        'title': 'Membership update',
+        'receivedAt': '2026-12-06T09:00:00Z',
+      }),
+      isNull,
+    );
   });
 }

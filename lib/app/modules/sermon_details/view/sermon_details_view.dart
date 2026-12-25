@@ -9,8 +9,6 @@ import '../../../widgets/sanctuary_components.dart';
 import '../../sermon/controllers/sermons_controller.dart';
 import '../../sermon/views/downloads_view.dart';
 import '../controllers/sermon_details_controller.dart';
-import '../../../data/services/entitlement_service.dart';
-import '../../subscriptions/views/plans_sheet.dart';
 
 class SermonDetailsView extends StatelessWidget {
   const SermonDetailsView({super.key, this.detail});
@@ -113,110 +111,91 @@ class SermonDetailsView extends StatelessWidget {
                 if (s.description.isNotEmpty)
                   AppParagraph(s.description, style: t.body(s.description)),
                 Obx(() {
-                  final member = useEntitlement().active;
                   final saved = c.saved;
                   final task = c.downloadTask;
                   final end = c.duration.inMilliseconds / 1000;
-                  return saved == null &&
-                          !c.fromDownloads &&
-                          s.isPremium &&
-                          !s.isFreePreview &&
-                          !member
-                      ? FilledButton(
-                          onPressed: () =>
-                              showPlansSheet(context, source: 'teaching'),
-                          child: Text('unlockAll'.tr),
-                        )
-                      : Column(
-                          children: [
-                            Slider(
-                              value: (c.position.inMilliseconds / 1000)
-                                  .clamp(0, end)
-                                  .toDouble(),
-                              max: end,
-                              onChanged: end > 0 ? c.seek : null,
+                  return Column(
+                    children: [
+                      Slider(
+                        value: (c.position.inMilliseconds / 1000)
+                            .clamp(0, end)
+                            .toDouble(),
+                        max: end,
+                        onChanged: end > 0 ? c.seek : null,
+                      ),
+                      Text(
+                        '${c.formatDuration(c.position)} / ${c.formatDuration(c.duration)}',
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: c.playback.changeSpeed,
+                            child: Text('Speed ${c.playback.speed.value}×'),
+                          ),
+                          if (c.isCurrent)
+                            TextButton(
+                              onPressed: c.stop,
+                              child: Text('teachingStopPlayback'.tr),
                             ),
-                            Text(
-                              '${c.formatDuration(c.position)} / ${c.formatDuration(c.duration)}',
-                            ),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              children: [
-                                TextButton(
-                                  onPressed: c.playback.changeSpeed,
-                                  child: Text(
-                                    'Speed ${c.playback.speed.value}×',
-                                  ),
-                                ),
-                                if (c.isCurrent)
-                                  TextButton(
-                                    onPressed: c.stop,
-                                    child: Text('teachingStopPlayback'.tr),
-                                  ),
-                                if (c.downloads != null &&
-                                    (saved != null ||
-                                        !c.fromDownloads &&
-                                            !s.comingSoon &&
-                                            s.audioAvailable != false))
-                                  if (task != null)
-                                    OutlinedButton.icon(
-                                      onPressed: task.removing
-                                          ? null
-                                          : task.cancel,
-                                      icon: const Icon(QuietIcons.x),
-                                      label: Text(
-                                        (task.removing
-                                                ? 'offlineRemoving'
-                                                : 'offlineCancel')
-                                            .tr,
-                                      ),
-                                    )
-                                  else if (saved != null &&
-                                      saved.license.permitsPlaybackAt(
-                                        DateTime.now().toUtc(),
-                                      ))
-                                    if (c.fromDownloads)
-                                      Chip(
-                                        avatar: const Icon(
-                                          QuietIcons.check,
-                                          size: 16,
-                                        ),
-                                        label: Text('offlineSaved'.tr),
-                                      )
-                                    else
-                                      OutlinedButton.icon(
-                                        onPressed: () =>
-                                            DownloadsView.open(context),
-                                        icon: const Icon(QuietIcons.check),
-                                        label: Text('offlineSaved'.tr),
-                                      )
-                                  else
-                                    OutlinedButton.icon(
-                                      onPressed: c.downloadAudio,
-                                      icon: const Icon(
-                                        QuietIcons.downloadSimple,
-                                      ),
-                                      label: Text(
-                                        (saved == null
-                                                ? 'offlineDownload'
-                                                : 'offlineRenew')
-                                            .tr,
-                                      ),
-                                    ),
-                              ],
-                            ),
+                          if (c.downloads != null &&
+                              (saved != null ||
+                                  !c.fromDownloads &&
+                                      !s.comingSoon &&
+                                      s.audioAvailable != false))
                             if (task != null)
-                              Obx(
-                                () => LinearProgressIndicator(
-                                  value: task.progress.value,
+                              OutlinedButton.icon(
+                                onPressed: task.removing ? null : task.cancel,
+                                icon: const Icon(QuietIcons.x),
+                                label: Text(
+                                  (task.removing
+                                          ? 'offlineRemoving'
+                                          : 'offlineCancel')
+                                      .tr,
+                                ),
+                              )
+                            else if (saved != null &&
+                                saved.license.permitsPlaybackAt(
+                                  DateTime.now().toUtc(),
+                                ))
+                              if (c.fromDownloads)
+                                Chip(
+                                  avatar: const Icon(
+                                    QuietIcons.check,
+                                    size: 16,
+                                  ),
+                                  label: Text('offlineSaved'.tr),
+                                )
+                              else
+                                OutlinedButton.icon(
+                                  onPressed: () => DownloadsView.open(context),
+                                  icon: const Icon(QuietIcons.check),
+                                  label: Text('offlineSaved'.tr),
+                                )
+                            else
+                              OutlinedButton.icon(
+                                onPressed: c.downloadAudio,
+                                icon: const Icon(QuietIcons.downloadSimple),
+                                label: Text(
+                                  (saved == null
+                                          ? 'offlineDownload'
+                                          : 'offlineRenew')
+                                      .tr,
                                 ),
                               ),
-                          ],
-                        );
+                        ],
+                      ),
+                      if (task != null)
+                        Obx(
+                          () => LinearProgressIndicator(
+                            value: task.progress.value,
+                          ),
+                        ),
+                    ],
+                  );
                 }),
                 if (list != null && s.seriesId.isNotEmpty)
                   Obx(() {
-                    useEntitlement().value.value;
                     final related = list.sermons
                         .where((a) => a.seriesId == s.seriesId && a.id != s.id)
                         .toList();

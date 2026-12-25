@@ -12,7 +12,6 @@ import 'package:get/get.dart';
 import '../../widgets/app_feedback.dart';
 import '../models/sermon_model.dart';
 import 'auth_service.dart';
-import 'entitlement_service.dart';
 import 'offline_teaching_api.dart';
 import 'offline_teachings_service.dart';
 import 'sermons_repository.dart';
@@ -34,9 +33,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
   final downloads = Get.isRegistered<OfflineTeachingsService>()
       ? Get.find<OfflineTeachingsService>()
       : null;
-  final _entitlement = Get.isRegistered<EntitlementService>()
-      ? Get.find<EntitlementService>()
-      : null;
   final _workers = <Worker>[];
   final _subscriptions = <StreamSubscription<dynamic>>[];
   late final _media = _TeachingMediaHandler(this);
@@ -49,7 +45,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
   int _request = 0;
   int? _sourceRequest;
   bool _sourceReady = false;
-  bool _requiresMembership = false;
 
   @override
   void onInit() {
@@ -60,10 +55,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
     final library = downloads;
     if (library != null) {
       _workers.add(library.watchDownloads(_checkAccess));
-    }
-    final membership = _entitlement;
-    if (membership != null) {
-      _workers.add(ever(membership.value, (_) => _checkAccess()));
     }
   }
 
@@ -117,7 +108,7 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
   bool get _hasAccess {
     final offline = _offline;
     if (offline != null) return _canUse(offline);
-    return !_requiresMembership || _entitlement?.active == true;
+    return true;
   }
 
   void _checkAccess() {
@@ -177,7 +168,7 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
   Future<void> playTeaching(
     SermonModel teaching, {
     required bool fromDownloads,
-    required VoidCallback onMembershipRequired,
+    VoidCallback? onMembershipRequired,
   }) async {
     if (current.value?.teaching.id == teaching.id) {
       if (!preparing.value) await toggle();
@@ -198,7 +189,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
       if (!_isCurrent(request)) return;
 
       final Source source;
-      var needsMembership = false;
       if (local != null) {
         source = DeviceFileSource(local.file.path);
       } else {
@@ -209,16 +199,8 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
           teaching.id,
         );
         if (!_isCurrent(request)) return;
-        needsMembership = fresh.isPremium && !fresh.isFreePreview;
         final url = fresh.audioUrl;
         if (url == null || url.isEmpty) {
-          if (needsMembership &&
-              fresh.audioAvailable != false &&
-              _entitlement?.active != true) {
-            unawaited(stop());
-            onMembershipRequired();
-            return;
-          }
           throw const TeachingDownloadException('offlineAudioUnavailable');
         }
         source = UrlSource(url);
@@ -229,9 +211,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
         _sourceRequest = request;
         _offline = local;
         ownsLocalFile = local != null;
-        // The detail endpoint supplies a fresh audio grant. Watch for expiry
-        // when the app also has an active entitlement for this account.
-        _requiresMembership = needsMembership && _entitlement?.active == true;
         if (!_hasAccess) {
           throw const TeachingDownloadException('offlineConnectionRequired');
         }
@@ -371,7 +350,6 @@ class TeachingPlaybackService extends GetxService with WidgetsBindingObserver {
       final offline = _offline;
       _offline = null;
       _sourceReady = false;
-      _requiresMembership = false;
       try {
         await _player?.release();
       } catch (_) {

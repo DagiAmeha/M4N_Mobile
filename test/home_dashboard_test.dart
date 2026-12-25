@@ -72,7 +72,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.binding.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+    );
     for (final (size, scale) in [
       (const Size(390, 844), 1.0),
       (const Size(1440, 1000), 1.0),
@@ -121,13 +123,18 @@ void main() {
         });
         await tester.pump(const Duration(seconds: 2));
         expect(tester.takeException(), isNull);
-        expect(find.text('WELCOME TO'), findsOneWidget);
+        expect(find.text('MISSION FOR NATION'), findsOneWidget);
+        expect(find.text('APOSTLE DR. ZELALEM GETACHEW'), findsOneWidget);
         expect(find.text('LIVE'), findsOneWidget);
         if (scale == 1.5) {
           final scroll = tester
               .state<ScrollableState>(find.byType(Scrollable).first)
               .position;
-          for (double offset = 300; offset < scroll.maxScrollExtent; offset += 300) {
+          for (
+            double offset = 300;
+            offset < scroll.maxScrollExtent;
+            offset += 300
+          ) {
             scroll.jumpTo(offset);
             await tester.pump();
             expect(tester.takeException(), isNull);
@@ -213,7 +220,9 @@ void main() {
     expect(route, Routes.SERMONS);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('Home social links are centered and wrap on narrow screens', (tester) async {
+  testWidgets('Home social links are centered and wrap on narrow screens', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

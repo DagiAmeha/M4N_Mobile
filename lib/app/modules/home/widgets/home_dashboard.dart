@@ -14,6 +14,7 @@ import '../../../data/models/testimony_model.dart';
 import '../../../routes/app_routes.dart';
 import '../../donations/open_giving.dart';
 import 'home_hero.dart';
+import '../../../core/branding.dart';
 
 /// Presentation only: both platforms retain the same controllers and routes.
 class HomeDashboard extends StatefulWidget {
@@ -146,7 +147,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text('Mission For Nation', style: t.display('')),
+              Text(AppBrand.leader, style: t.heading(AppBrand.leader)),
+              const SizedBox(height: 8),
+              Text(
+                AppBrand.ministry,
+                style: t.bodySmall().copyWith(color: t.goldText),
+              ),
               const SizedBox(height: 24),
               for (final item in [
                 (QuietIcons.house, 'Home', Routes.HOME),
@@ -256,7 +262,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   const _SocialLinks(),
                   const SizedBox(height: 24),
                   Text(
-                    '© ${DateTime.now().year} Mission For Nation',
+                    '© ${DateTime.now().year} ${AppBrand.ministry}',
                     textAlign: TextAlign.center,
                     style: t.caption().copyWith(color: t.tertiary),
                   ),

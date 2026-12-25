@@ -205,18 +205,6 @@ class SubscriptionsController extends GetxController {
       return;
     }
 
-    await firebaseUser.reload();
-    final refreshedUser = FirebaseAuth.instance.currentUser;
-    if (refreshedUser?.emailVerified != true) {
-      showAppFeedback(
-        'Verify Email',
-        'Please verify your email before purchasing a subscription.',
-        type: AppFeedbackType.warning,
-      );
-      Get.toNamed(Routes.VERIFY_EMAIL);
-      return;
-    }
-
     if (authService.userProfile.isEmpty) {
       showAppFeedback(
         'Sync Required',

@@ -57,19 +57,6 @@ class EventDetailsController extends GetxController {
     final join = !isRegistered.value;
     isLoading.value = true;
     try {
-      if (join) {
-        await user.reload();
-        if (FirebaseAuth.instance.currentUser?.emailVerified != true) {
-          showAppFeedback(
-            'Verify Email',
-            'Please verify your email before registering for events.',
-            type: AppFeedbackType.warning,
-          );
-          Get.toNamed(Routes.VERIFY_EMAIL);
-          return;
-        }
-      }
-
       final full = await _repo.setRegistration(current.id, join: join);
       if (full != null) isFull.value = full;
       isRegistered.value = join;

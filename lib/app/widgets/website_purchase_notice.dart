@@ -36,15 +36,21 @@ class _WebsitePurchaseNoticeState extends State<WebsitePurchaseNotice> {
       const ClipboardData(text: WebsitePurchaseNotice.website),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Copied'),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(milliseconds: 1400),
-        ),
-      );
+    final colors = Sanctuary.of(context);
+    // Use the app overlay so the confirmation stays above the Give sheet.
+    Get.closeCurrentSnackbar();
+    Get.rawSnackbar(
+      messageText: Text(
+        'Copied',
+        style: colors.body().copyWith(color: colors.text),
+      ),
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: colors.card,
+      margin: const EdgeInsets.all(16),
+      borderRadius: 12,
+      duration: const Duration(milliseconds: 1400),
+      animationDuration: const Duration(milliseconds: 180),
+    );
   }
 
   @override
@@ -65,25 +71,41 @@ class _WebsitePurchaseNoticeState extends State<WebsitePurchaseNotice> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: colors.goldText.withValues(alpha: .25)),
       ),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            for (var i = 0; i < parts.length; i++) ...[
-              if (i > 0)
-                TextSpan(
-                  text: WebsitePurchaseNotice.website,
-                  style: TextStyle(
-                    color: colors.goldText,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  recognizer: _websiteTap,
-                ),
-              TextSpan(text: parts[i]),
-            ],
-          ],
-        ),
-        textAlign: TextAlign.center,
-        style: colors.body(parts.join(WebsitePurchaseNotice.website)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                for (var i = 0; i < parts.length; i++) ...[
+                  if (i > 0)
+                    TextSpan(
+                      text: WebsitePurchaseNotice.website,
+                      semanticsLabel:
+                          '${WebsitePurchaseNotice.website}. Tap to copy website address.',
+                      style: TextStyle(
+                        color: colors.goldText,
+                        fontWeight: FontWeight.w700,
+                        decoration: TextDecoration.underline,
+                        decorationColor: colors.goldText,
+                        decorationThickness: 1.5,
+                      ),
+                      recognizer: _websiteTap,
+                    ),
+                  TextSpan(text: parts[i]),
+                ],
+              ],
+            ),
+            textAlign: TextAlign.center,
+            style: colors.body(parts.join(WebsitePurchaseNotice.website)),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Tap the website address to copy',
+            textAlign: TextAlign.center,
+            style: colors.caption(),
+          ),
+        ],
       ),
     );
   }

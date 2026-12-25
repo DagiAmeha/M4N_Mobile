@@ -11,7 +11,6 @@ import 'package:church_app/app/data/services/auth_service.dart';
 import 'package:church_app/app/modules/auth/controllers/auth_controller.dart';
 import 'package:church_app/app/modules/auth/views/sign_in_view.dart';
 import 'package:church_app/app/modules/auth/views/sign_up_view.dart';
-import 'package:church_app/app/modules/auth/views/verify_email_view.dart';
 import 'package:church_app/app/modules/auth/views/web_sign_in_view.dart';
 import 'package:church_app/app/modules/auth/views/web_sign_up_view.dart';
 import 'package:church_app/main.dart';
@@ -47,7 +46,9 @@ void main() {
       final latin = theme.heading('Teachings');
       final ethiopic = theme.heading('ትምህርቶች');
       final body = theme.body('እግዚአብሔር መልካም ነው።');
-      expect(latin.fontFamily, 'Source Serif 4');
+      expect(latin.fontFamily, 'Playfair Display');
+      expect(theme.subtitle().fontFamily, 'Lora');
+      expect(theme.body().fontFamily, 'Inter');
       expect(latin.height! * latin.fontSize!, closeTo(30, 0.001));
       expect(ethiopic.fontFamilyFallback, ['Noto Serif Ethiopic']);
       expect(ethiopic.height! * ethiopic.fontSize!, closeTo(32, 0.001));
@@ -96,7 +97,6 @@ void main() {
       SignUpView(),
       const WebSignInView(),
       WebSignUpView(),
-      const VerifyEmailView(),
     ]) {
       for (final dark in [false, true]) {
         final theme = Sanctuary(dark);
@@ -107,17 +107,11 @@ void main() {
         expect(tester.takeException(), isNull, reason: '${screen.runtimeType}');
         if (screen is SignUpView || screen is WebSignUpView) {
           final prefix = tester.widget<Text>(find.text('+251'));
-          expect(prefix.style?.color, theme.text);
+          expect(prefix.style?.color, const Sanctuary(true).text);
         }
         if (screen is SignInView || screen is WebSignInView) {
           expect(find.text('Forgot password?'), findsOneWidget);
           expect(find.text('Call'), findsNothing);
-        }
-        if (screen is VerifyEmailView) {
-          final otherAccount = find.text('Use a different account');
-          await tester.ensureVisible(otherAccount);
-          await tester.pumpAndSettle();
-          expect(otherAccount.hitTestable(), findsOneWidget);
         }
         await tester.pumpWidget(const SizedBox());
       }

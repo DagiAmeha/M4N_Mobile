@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:flutter/foundation.dart';
 
 import '../api_constants.dart';
 import 'auth_service.dart';
@@ -15,6 +16,7 @@ class DonationsRepository extends GetConnect {
   void onInit() {
     httpClient.baseUrl = ApiConstants.baseUrl;
     httpClient.timeout = const Duration(seconds: 25);
+    httpClient.sendContentLength = !kIsWeb;
     super.onInit();
   }
 

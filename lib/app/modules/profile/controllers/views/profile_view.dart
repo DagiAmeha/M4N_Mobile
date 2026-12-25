@@ -10,9 +10,7 @@ import '../../../../routes/app_routes.dart';
 import '../../../sermon/controllers/sermons_controller.dart';
 import '../../../sermon/views/downloads_view.dart';
 import '../profile_controller.dart';
-import '../../../../data/services/entitlement_service.dart';
 import '../../../../data/services/offline_teachings_service.dart';
-import '../../../subscriptions/views/plans_sheet.dart';
 import '../../../donations/open_giving.dart';
 import '../../../auth/widgets/privacy_policy_link.dart';
 import 'about_view.dart';
@@ -114,80 +112,6 @@ class ProfileView extends GetView<ProfileController> {
     );
   }
 
-  Widget _currentPlanCard(BuildContext context, EntitlementService membership) {
-    final t = Sanctuary.of(context);
-    final plan = membership.current;
-    final active = membership.active;
-    final checking = membership.checking.value;
-    final failed = membership.checkFailed.value;
-    final title = active
-        ? (plan.planName?.isNotEmpty == true ? plan.planName! : 'premium'.tr)
-        : checking
-        ? 'Checking your plan…'
-        : failed
-        ? 'Couldn’t check your plan.'
-        : 'No active plan';
-    final expiry = plan.expiresAt;
-    final until = expiry == null
-        ? null
-        : 'activeUntil'.trParams({'date': DateFormat.yMMMd().format(expiry)});
-    final showPlanAction = !active && !checking && !failed;
-    void openPlans() => showPlansSheet(context, source: 'profile');
-    const actionStyle = ButtonStyle(
-      padding: WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      ),
-    );
-
-    return SurfaceCard(
-      Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: t.gold.withValues(alpha: .12),
-            child: Icon(QuietIcons.medal, color: t.goldText),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('CURRENT PLAN', style: t.overline()),
-                const SizedBox(height: 4),
-                Text(title, style: t.title(title)),
-                if (active && until != null) ...[
-                  const SizedBox(height: 4),
-                  Text(until, style: t.bodySmall(until)),
-                ] else if (active)
-                  Text('Active', style: t.bodySmall('Active')),
-              ],
-            ),
-          ),
-          if (showPlanAction) ...[
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: active
-                    ? OutlinedButton(
-                        style: actionStyle,
-                        onPressed: openPlans,
-                        child: Text('extend'.tr, textAlign: TextAlign.center),
-                      )
-                    : FilledButton(
-                        style: actionStyle,
-                        onPressed: openPlans,
-                        child: Text('seePlans'.tr, textAlign: TextAlign.center),
-                      ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = Sanctuary.of(context);
@@ -198,15 +122,11 @@ class ProfileView extends GetView<ProfileController> {
       onTap: tap,
     );
     return Obx(() {
-      final membership = useEntitlement();
       return ScreenScaffold(
         'Profile',
         root: true,
         refresh: () async {
-          await Future.wait([
-            controller.fetchProfileData(),
-            membership.refresh(),
-          ]);
+          await controller.fetchProfileData();
         },
         children: [
           StateView(
@@ -218,8 +138,6 @@ class ProfileView extends GetView<ProfileController> {
             retry: controller.fetchProfileData,
             content: _accountCard(context),
           ),
-          const SizedBox(height: 16),
-          _currentPlanCard(context, membership),
           const SizedBox(height: 16),
           SurfaceCard(
             padding: 4,
@@ -281,28 +199,25 @@ class ProfileView extends GetView<ProfileController> {
                         valueListenable: favoritesRevision,
                         builder: (ctx, _, __) {
                           final items = favoriteTeachings();
-                          return Obx(() {
-                            useEntitlement().value.value;
-                            return ScreenScaffold(
-                              'Favorites',
-                              children: [
-                                if (items.isEmpty)
-                                  const Text(
-                                    'Tap the heart on a teaching to add it here.',
-                                  ),
-                                for (final s in items)
-                                  ContentRow(
+                          return ScreenScaffold(
+                            'Favorites',
+                            children: [
+                              if (items.isEmpty)
+                                const Text(
+                                  'Tap the heart on a teaching to add it here.',
+                                ),
+                              for (final s in items)
+                                ContentRow(
+                                  s,
+                                  () => openTeaching(
+                                    ctx,
+                                    Get.find<SermonsController>(),
                                     s,
-                                    () => openTeaching(
-                                      ctx,
-                                      Get.find<SermonsController>(),
-                                      s,
-                                    ),
-                                    trailing: FavoriteButton(s),
                                   ),
-                              ],
-                            );
-                          });
+                                  trailing: FavoriteButton(s),
+                                ),
+                            ],
+                          );
                         },
                       ),
                     ),
@@ -334,11 +249,6 @@ class ProfileView extends GetView<ProfileController> {
                   QuietIcons.handHeart,
                   'Give',
                   () => openGivingPage(context: context),
-                ),
-                row(
-                  QuietIcons.medal,
-                  'subscription'.tr,
-                  () => showPlansSheet(context, source: 'profile_row'),
                 ),
                 row(
                   QuietIcons.clock,
@@ -622,15 +532,18 @@ class _EditableAccountRowState extends State<_EditableAccountRow> {
               child: Text(_saving ? 'Saving…' : 'Save'),
             )
           else
-            TextButton(
-              onPressed: widget.enabled
-                  ? () => setState(() {
-                      _text.text = widget.initialValue;
-                      _editing = true;
-                      _error = null;
-                    })
-                  : null,
-              child: const Text('Edit'),
+            Tooltip(
+              message: 'Edit ${widget.field.label.toLowerCase()}',
+              child: TextButton(
+                onPressed: widget.enabled
+                    ? () => setState(() {
+                        _text.text = widget.initialValue;
+                        _editing = true;
+                        _error = null;
+                      })
+                    : null,
+                child: const Text('Edit'),
+              ),
             ),
         ],
       ),

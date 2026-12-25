@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/sanctuary.dart';
 import '../../../../core/theme/typography.dart';
 import '../../../../widgets/sanctuary_components.dart';
+import '../../../../core/branding.dart';
 
 class AboutView extends StatelessWidget {
   const AboutView({super.key});
@@ -28,7 +29,7 @@ class AboutView extends StatelessWidget {
     return ScreenScaffold(
       'About',
       children: [
-        Text('Mission for Nation', style: t.heading('Mission for Nation')),
+        Text(AppBrand.ministry, style: t.heading(AppBrand.ministry)),
         const SizedBox(height: 12),
         for (final parts in _history)
           Padding(

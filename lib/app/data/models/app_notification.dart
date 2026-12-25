@@ -27,7 +27,6 @@ class AppNotificationItem {
     Routes.EVENTS,
     Routes.PROFILE,
     Routes.PAYMENT_HISTORY,
-    Routes.SUBSCRIPTIONS,
     '${Routes.STORE}?library=1',
   };
 
@@ -42,6 +41,7 @@ class AppNotificationItem {
 
     final route = _text(data['route']);
     final type = _text(data['type'])?.toLowerCase();
+    if (type == 'subscription' || route == Routes.SUBSCRIPTIONS) return null;
     final date =
         DateTime.tryParse(data['receivedAt']?.toString() ?? '') ??
         message.sentTime;
@@ -69,7 +69,7 @@ class AppNotificationItem {
       case 'event':
         return Routes.EVENTS;
       case 'subscription':
-        return Routes.SUBSCRIPTIONS;
+        return null;
       case 'donation':
       case 'payment':
         return Routes.PAYMENT_HISTORY;
@@ -85,7 +85,6 @@ class AppNotificationItem {
     if (RegExp(r'\b(payment|donation)\b').hasMatch(text)) {
       return Routes.PAYMENT_HISTORY;
     }
-    if (text.contains('subscription')) return Routes.SUBSCRIPTIONS;
     return null;
   }
 
@@ -106,6 +105,7 @@ class AppNotificationItem {
     final date = DateTime.tryParse(json['receivedAt']?.toString() ?? '');
     final route = _text(json['destination']);
     final type = _text(json['type']);
+    if (type == 'subscription' || route == Routes.SUBSCRIPTIONS) return null;
     if (id == null || title == null || date == null) return null;
     return AppNotificationItem(
       id: id,

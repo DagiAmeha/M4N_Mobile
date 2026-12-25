@@ -10,8 +10,6 @@ import 'package:church_app/app/data/services/auth_service.dart';
 import '../modules/auth/bindings/auth_binding.dart';
 import '../modules/auth/views/responsive_sign_in_view.dart';
 import '../modules/auth/views/responsive_sign_up_view.dart';
-import '../modules/auth/views/verify_email_view.dart';
-import '../modules/auth/views/web_verify_email_view.dart';
 import '../modules/auth/views/delete_account_view.dart';
 
 // 2. Mobile Module Imports
@@ -21,9 +19,6 @@ import '../modules/sermon/bindings/sermons_binding.dart';
 import '../data/models/sermon_model.dart';
 import '../modules/sermon/views/downloads_view.dart';
 import '../data/services/offline_teachings_service.dart';
-import '../modules/subscriptions/bindings/subscription_binding.dart';
-import '../modules/subscriptions/views/subscriptions_view.dart';
-import '../modules/subscriptions/views/web_subscription_view.dart';
 import '../modules/store/bindings/store_binding.dart';
 import '../modules/events/bindings/events_binding.dart';
 import '../modules/event_details/bindings/event_details_binding.dart';
@@ -32,7 +27,7 @@ import '../modules/testimonies/bindings/testimonies_binding.dart';
 import '../modules/testimonies/views/testimonies_view.dart';
 import '../modules/store/views/book_reader_view.dart';
 import '../modules/store/views/payment_result_view.dart';
-import '../modules/store/views/payment_complete_view.dart';
+import '../modules/store/views/payment_return_view.dart';
 import '../modules/store/views/store_view.dart';
 import '../modules/store/controllers/store_controller.dart';
 import '../core/utils/website_checkout.dart';
@@ -51,10 +46,32 @@ class AuthGuard extends GetMiddleware {
     if (!auth.isLoggedIn.value) {
       final next = paymentSignInDestination(route);
       if (next != null) auth.postSignInRoute = next;
-      return RouteSettings(name: signInRouteFor(next));
+      return RouteSettings(name: signedOutRouteFor(next));
     }
     return null;
   }
+}
+
+class RetiredVerificationRoute extends GetMiddleware {
+  @override
+  RouteSettings? redirect(String? route) => RouteSettings(
+    name: Get.find<AuthService>().isLoggedIn.value
+        ? Routes.HOME
+        : Routes.SIGN_IN,
+  );
+}
+
+class MobilePaymentRouteGuard extends GetMiddleware {
+  MobilePaymentRouteGuard() : super(priority: 1);
+
+  @override
+  RouteSettings? redirect(String? route) => kIsWeb
+      ? null
+      : RouteSettings(
+          name: paymentAccountRoute(
+            Uri.tryParse(route ?? '')?.queryParameters['type'],
+          ),
+        );
 }
 
 class AppPages {
@@ -68,11 +85,21 @@ class AppPages {
   ];
   static final routes = [
     GetPage(name: Routes.deleteAccount, page: () => const DeleteAccountView()),
-    GetPage(name: Routes.PAYMENT_RESULT, page: () => const PaymentResultView()),
+    if (kIsWeb)
+      GetPage(
+        name: Routes.PAYMENT_RETURN,
+        page: () => const PaymentReturnView(),
+      ),
+    GetPage(
+      name: Routes.PAYMENT_RESULT,
+      page: () => kIsWeb ? const PaymentResultView() : const SizedBox.shrink(),
+      middlewares: [AuthGuard(), if (!kIsWeb) MobilePaymentRouteGuard()],
+    ),
     if (!kIsWeb)
       GetPage(
         name: Routes.PAYMENT_COMPLETE,
-        page: () => PaymentCompleteView(type: Get.parameters['type']),
+        page: () => const SizedBox.shrink(),
+        middlewares: [AuthGuard(), MobilePaymentRouteGuard()],
       ),
     if (kIsWeb)
       GetPage(
@@ -97,8 +124,8 @@ class AppPages {
     ),
     GetPage(
       name: Routes.VERIFY_EMAIL,
-      page: () => kIsWeb ? const WebVerifyEmailView() : const VerifyEmailView(),
-      binding: AuthBinding(),
+      page: () => const SizedBox.shrink(),
+      middlewares: [RetiredVerificationRoute()],
     ),
 
     // Mobile
@@ -129,12 +156,9 @@ class AppPages {
       ),
     GetPage(
       name: Routes.SUBSCRIPTIONS,
-      page: () => kIsWeb
-          ? WebSubscriptionView(
-              initialPlanId: checkoutItemId(Get.parameters['plan']),
-            )
-          : const SubscriptionsView(),
-      binding: SubscriptionBinding(),
+      // Retire saved membership links without displaying a checkout or plans.
+      page: () => const TabShell(initial: 1),
+      bindings: tabBindings(),
       middlewares: [AuthGuard()],
       transition: kIsWeb ? Transition.noTransition : Transition.rightToLeft,
     ),
@@ -142,6 +166,7 @@ class AppPages {
       name: Routes.SERMONS,
       page: () => const TabShell(initial: 1),
       bindings: tabBindings(),
+      middlewares: [AuthGuard()],
     ),
     GetPage(
       name: Routes.STORE,
@@ -152,12 +177,12 @@ class AppPages {
       bindings: tabBindings(),
       middlewares: [AuthGuard()],
     ),
-    if (kIsWeb)
-      GetPage(
-        name: Routes.DONATIONS,
-        page: () => const DonationView(),
-        binding: DonationBinding(),
-      ),
+    GetPage(
+      name: Routes.DONATIONS,
+      page: () => const DonationView(),
+      binding: DonationBinding(),
+      middlewares: [AuthGuard()],
+    ),
     GetPage(
       name: Routes.EVENTS,
       page: () => const TabShell(initial: 3),
@@ -168,16 +193,19 @@ class AppPages {
       name: Routes.EVENT_DETAILS,
       page: () => const EventDetailsView(),
       binding: EventDetailsBinding(),
+      middlewares: [AuthGuard()],
     ),
     GetPage(
       name: Routes.TESTIMONIES,
       page: () => const TestimoniesView(),
       binding: TestimoniesBinding(),
+      middlewares: [AuthGuard()],
     ),
     GetPage(
       name: Routes.PROFILE,
       page: () => const TabShell(initial: 4),
       bindings: tabBindings(),
+      middlewares: [AuthGuard()],
     ),
     GetPage(
       name: Routes.NOTIFICATIONS,

@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/sanctuary.dart';
 import '../../../core/theme/typography.dart';
 import '../../../core/utils/website_checkout.dart';
-import '../../../data/api_constants.dart';
 import '../../../data/services/auth_service.dart';
-import '../../../data/services/entitlement_service.dart';
+import '../../../core/utils/payment_return.dart';
+import '../../../data/services/payment_checkout_service.dart';
+import '../../profile/controllers/payment_history_controller.dart';
+import '../../profile/controllers/profile_controller.dart';
+import '../controllers/store_controller.dart';
 import '../../../routes/app_routes.dart';
+import '../../../widgets/return_to_app_button.dart';
+import '../../../core/branding.dart';
 
 class PaymentResultView extends StatefulWidget {
   const PaymentResultView({super.key});
@@ -21,18 +25,35 @@ class PaymentResultView extends StatefulWidget {
 class _PaymentResultViewState extends State<PaymentResultView> {
   bool _refreshing = false;
   String? _error;
+  String? _checkedStatus;
 
   @override
   void initState() {
     super.initState();
-    _refreshAccess();
+    if (!kIsWeb &&
+        PaymentCheckoutResult.fromParameters(Get.parameters) != null) {
+      _checkPayment();
+    } else {
+      _refreshAccess();
+    }
   }
 
   Future<void> _refreshAccess() async {
-    if (!Get.isRegistered<EntitlementService>()) return;
+    if (!mounted) return;
     setState(() => _refreshing = true);
     try {
-      await Get.find<EntitlementService>().refresh();
+      await Future.wait([
+        if (Get.isRegistered<StoreController>())
+          Get.find<StoreController>().fetchStoreData(),
+        if (Get.isRegistered<ProfileController>())
+          Get.find<ProfileController>().fetchProfileData(),
+        if (Get.isRegistered<PaymentHistoryController>())
+          Get.find<PaymentHistoryController>().fetchHistory(),
+      ]);
+    } catch (_) {
+      if (mounted) {
+        _error = 'Unable to refresh your account. Check payment history.';
+      }
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
@@ -41,22 +62,30 @@ class _PaymentResultViewState extends State<PaymentResultView> {
   Future<void> _checkPayment() async {
     final reference = Get.parameters['reference'];
     final type = Get.parameters['type'];
-    if (reference == null ||
-        reference.isEmpty ||
-        !['book', 'subscription', 'donation'].contains(type)) {
+    if (!validPaymentReference(reference) ||
+        !['book', 'donation'].contains(type)) {
       await _refreshAccess();
       return;
     }
-    final base = ApiConstants.baseUrl.replaceFirst(RegExp(r'/+$'), '');
-    final path = type == 'donation'
-        ? '/donations/verify/'
-        : '/payments/$type/verify/';
+    if (_refreshing) return;
+    setState(() {
+      _refreshing = true;
+      _error = null;
+    });
     try {
-      final opened = await launchUrl(
-        Uri.parse('$base$path${Uri.encodeComponent(reference)}'),
-        webOnlyWindowName: '_self',
-      );
-      if (!opened) throw StateError('Could not open verification');
+      if (kIsWeb) {
+        final opened = await launchUrl(
+          paymentVerificationUri(type!, reference!),
+          webOnlyWindowName: '_self',
+        );
+        if (!opened) throw StateError('Could not open verification');
+      } else {
+        final result = await usePaymentCheckout().verify(type!, reference!);
+        if (!mounted) return;
+        if (result == null) throw StateError('Verification unavailable');
+        if (mounted) setState(() => _checkedStatus = result.status);
+        await _refreshAccess();
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -64,35 +93,47 @@ class _PaymentResultViewState extends State<PaymentResultView> {
               'Unable to check right now. Please check your account history.',
         );
       }
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
     }
   }
+
+  void _returnToAccount() =>
+      Get.offAllNamed(paymentAccountRoute(Get.parameters['type']));
 
   @override
   Widget build(BuildContext context) {
     final colors = Sanctuary.of(context);
-    final status = Get.parameters['status'];
-    final success = status == 'success';
-    final failed = status == 'failed';
+    final nativeReturn =
+        !kIsWeb && PaymentCheckoutResult.fromParameters(Get.parameters) != null;
+    final status =
+        _checkedStatus ?? (nativeReturn ? 'pending' : Get.parameters['status']);
+    final validResult =
+        const ['book', 'donation'].contains(Get.parameters['type']) &&
+        const ['success', 'failed', 'pending'].contains(status) &&
+        validPaymentReference(Get.parameters['reference']);
+    final success = validResult && status == 'success';
+    final failed = validResult && status == 'failed';
     final type = Get.parameters['type'];
-    final canOpenApp =
-        kIsWeb &&
-        success &&
-        const ['book', 'subscription', 'donation'].contains(type);
-    final openBookInApp = canOpenApp && type == 'book';
+    final canOpenApp = kIsWeb && validResult;
     final signedIn =
         Get.isRegistered<AuthService>() &&
         Get.find<AuthService>().isLoggedIn.value;
-    final title = success
+    final title = !validResult
+        ? 'No payment selected'
+        : success
         ? 'Payment completed'
         : failed
         ? 'Payment not confirmed'
         : 'Awaiting confirmation';
-    final message = success
+    final message = !validResult
+        ? 'Open payment history to see your completed book purchases and donations.'
+        : success
         ? switch (type) {
             'book' =>
-              'Open My Library in the mobile app using the account you paid with. You can read your book there and download it for offline reading.',
-            'subscription' =>
-              'Your membership is available on the website and in the mobile app. Use the same account on both.',
+              kIsWeb
+                  ? 'Open My Library in the mobile app using the account you paid with. You can read your book there and download it for offline reading.'
+                  : 'Your book is ready in My Library. You can read it there or download it for offline reading.',
             'donation' =>
               'Thank you for supporting our ministry. Your donation is in Payment history.',
             _ => 'Thank you. You can view the payment in your account history.',
@@ -108,118 +149,110 @@ class _PaymentResultViewState extends State<PaymentResultView> {
         ? 'Sign in to my account'
         : type == 'book' && !kIsWeb
         ? 'Open my library'
-        : type == 'subscription'
-        ? 'View my membership'
         : 'View payment history';
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 520),
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: colors.outline),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Mission For Nation',
-                    style: colors.label().copyWith(color: colors.secondary),
-                  ),
-                  const SizedBox(height: 28),
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundColor: colors.input,
-                    child: Icon(
-                      success
-                          ? Icons.check_circle_outline
-                          : failed
-                          ? Icons.error_outline
-                          : Icons.schedule,
-                      size: 40,
-                      color: colors.goldText,
+    return PopScope(
+      canPop: kIsWeb,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !kIsWeb) _returnToAccount();
+      },
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 520),
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: colors.card,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: colors.outline),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppBrand.ministry,
+                      style: colors.label().copyWith(color: colors.secondary),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: colors.display(title),
-                  ),
-                  const SizedBox(height: 16),
-                  AppParagraph(
-                    message,
-                    style: colors
-                        .body(message)
-                        .copyWith(color: colors.secondary),
-                  ),
-                  const SizedBox(height: 28),
-                  if (openBookInApp)
-                    Link(
-                      uri: paymentAppLink('book'),
-                      builder: (context, followLink) => SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: followLink,
-                          child: const Text('Open in app'),
-                        ),
+                    const SizedBox(height: 28),
+                    CircleAvatar(
+                      radius: 36,
+                      backgroundColor: colors.input,
+                      child: Icon(
+                        success
+                            ? Icons.check_circle_outline
+                            : failed
+                            ? Icons.error_outline
+                            : Icons.schedule,
+                        size: 40,
+                        color: colors.goldText,
                       ),
                     ),
-                  if (openBookInApp)
-                    TextButton(
-                      onPressed: () => Get.offAllNamed(destination),
-                      child: Text(accountLabel),
-                    )
-                  else
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () => Get.offAllNamed(destination),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.gold,
-                          foregroundColor: colors.onGold,
-                          padding: const EdgeInsets.all(18),
-                        ),
-                        child: Text(accountLabel),
-                      ),
+                    const SizedBox(height: 24),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: colors.display(title),
                     ),
-                  if (canOpenApp && !openBookInApp)
-                    Link(
-                      uri: paymentAppLink(type!),
-                      builder: (context, followLink) => OutlinedButton(
-                        onPressed: followLink,
-                        child: const Text('Open in app'),
-                      ),
-                    ),
-                  if (!success)
-                    TextButton(
-                      onPressed: _refreshing ? null : _checkPayment,
-                      child: Text(
-                        _refreshing
-                            ? 'Refreshing account…'
-                            : 'Check payment status',
-                      ),
-                    ),
-                  if (_error != null)
+                    const SizedBox(height: 16),
                     AppParagraph(
-                      _error!,
+                      message,
                       style: colors
-                          .body(_error!)
+                          .body(message)
                           .copyWith(color: colors.secondary),
                     ),
-                  TextButton(
-                    onPressed: () => Get.offAllNamed(
-                      signedIn ? Routes.HOME : Routes.SIGN_IN,
-                    ),
-                    child: const Text('Return home'),
-                  ),
-                ],
+                    const SizedBox(height: 28),
+                    if (canOpenApp)
+                      ReturnToAppButton(
+                        type: type!,
+                        reference: Get.parameters['reference']!,
+                        status: status!,
+                      ),
+                    if (canOpenApp)
+                      TextButton(
+                        onPressed: () => Get.offAllNamed(destination),
+                        child: Text(accountLabel),
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () => Get.offAllNamed(destination),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colors.gold,
+                            foregroundColor: colors.onGold,
+                            padding: const EdgeInsets.all(18),
+                          ),
+                          child: Text(accountLabel),
+                        ),
+                      ),
+                    if (validResult && !success)
+                      TextButton(
+                        onPressed: _refreshing ? null : _checkPayment,
+                        child: Text(
+                          _refreshing
+                              ? 'Refreshing account…'
+                              : 'Check payment status',
+                        ),
+                      ),
+                    if (_error != null)
+                      AppParagraph(
+                        _error!,
+                        style: colors
+                            .body(_error!)
+                            .copyWith(color: colors.secondary),
+                      ),
+                    if (!canOpenApp)
+                      TextButton(
+                        onPressed: () => Get.offAllNamed(
+                          signedIn ? Routes.HOME : Routes.SIGN_IN,
+                        ),
+                        child: const Text('Return home'),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

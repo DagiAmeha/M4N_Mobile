@@ -21,8 +21,9 @@ enum AppTextRole {
     this.italic = false,
   });
 
-  static const serifFamily = 'Source Serif 4';
-  static const sansFamily = 'Figtree';
+  static const serifFamily = 'Playfair Display';
+  static const secondaryFamily = 'Lora';
+  static const sansFamily = 'Inter';
   static const serifFallback = 'Noto Serif Ethiopic';
   static const sansFallback = 'Noto Sans Ethiopic';
 
@@ -48,9 +49,16 @@ enum AppTextRole {
     final usesEthiopicText = sample.isEmpty
         ? ethiopic
         : containsEthiopic(sample);
+    final usesSerif = serif || this == subtitle;
     return TextStyle(
-      fontFamily: serif ? serifFamily : sansFamily,
-      fontFamilyFallback: serif ? const [serifFallback] : const [sansFallback],
+      fontFamily: this == display || this == headline
+          ? serifFamily
+          : serif || this == subtitle
+          ? secondaryFamily
+          : sansFamily,
+      fontFamilyFallback: usesSerif
+          ? const [serifFallback]
+          : const [sansFallback],
       fontSize: fontSize,
       height: (lineHeight + (usesEthiopicText ? 2 : 0)) / fontSize,
       fontWeight: weight,

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/sanctuary.dart';
 import '../../../core/theme/sanctuary_icons.dart';
 import '../../../core/theme/typography.dart';
+import '../../../core/branding.dart';
 
 const dailyVerses = [
   (
@@ -67,7 +68,9 @@ class HomeHero extends StatelessWidget {
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
         child: SizedBox(
-          height: (MediaQuery.sizeOf(context).height * .62).clamp(480.0, 600.0),
+          height:
+              (MediaQuery.sizeOf(context).height * .62).clamp(480.0, 600.0) +
+              (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0, 2) * 240,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -146,28 +149,25 @@ class HomeHero extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'WELCOME TO',
-                                style: t.overline().copyWith(
-                                  color: t.goldLight,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Mission For Nation',
-                                style: t
-                                    .display('Mission For Nation')
-                                    .copyWith(color: Sanctuary.onImage),
-                              ),
-                            ],
+                          child: Text(
+                            AppBrand.ministry,
+                            style: t.overline().copyWith(color: t.goldLight),
                           ),
                         ),
                         const SizedBox(width: 12),
                         _LiveButton(live: isLive, onTap: watch),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      AppBrand.leader,
+                      style: t
+                          .display(AppBrand.leader)
+                          .copyWith(
+                            fontSize: 32,
+                            height: 1.12,
+                            color: Sanctuary.onImage,
+                          ),
                     ),
                     const SizedBox(height: 20),
                     const DailyVerse(),

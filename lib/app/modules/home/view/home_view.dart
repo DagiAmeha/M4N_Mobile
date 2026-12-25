@@ -5,14 +5,11 @@ import '../../../widgets/main_bottom_nav.dart';
 import '../../../widgets/detail_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../data/services/notification_service.dart';
 import '../../sermon/controllers/sermons_controller.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/home_dashboard.dart';
-import '../../../data/services/entitlement_service.dart';
-import '../../subscriptions/views/plans_sheet.dart';
 import '../../donations/open_giving.dart';
 import '../../../routes/app_routes.dart';
 
@@ -23,16 +20,6 @@ class HomeView extends StatefulWidget {
 }
 
 class _HomeViewState extends State<HomeView> {
-  @override
-  void initState() {
-    super.initState();
-    if (GetStorage().read<String>('pending_subscription_plan_id') != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showPlansSheet(context, source: 'sign_in_return');
-      });
-    }
-  }
-
   final home = Get.find<HomeController>();
   final sermons = Get.find<SermonsController>();
   final notifications = Get.find<NotificationService>();
@@ -41,7 +28,6 @@ class _HomeViewState extends State<HomeView> {
   final feed = Get.find<TestimoniesController>();
   @override
   Widget build(BuildContext context) => Obx(() {
-    if (Get.isRegistered<EntitlementService>()) useEntitlement().value.value;
     final live = home.liveStream.value;
     return HomeDashboard(
       sermons: sermons.sermons.toList(),

@@ -5,12 +5,10 @@ import 'package:get/get.dart';
 
 import '../../../data/models/offline_teaching.dart';
 import '../../../data/models/sermon_model.dart';
-import '../../../data/services/entitlement_service.dart';
 import '../../../data/services/offline_teaching_api.dart';
 import '../../../data/services/offline_teachings_service.dart';
 import '../../../data/services/teaching_playback_service.dart';
 import '../../../widgets/app_feedback.dart';
-import '../../subscriptions/views/plans_sheet.dart';
 
 class SermonDetailsController extends GetxController {
   SermonDetailsController({
@@ -41,27 +39,12 @@ class SermonDetailsController extends GetxController {
     final item = initial ?? Get.arguments;
     if (item is! SermonModel) return;
     sermon = item;
-    if (item.isPremium &&
-        !fromDownloads &&
-        Get.isRegistered<EntitlementService>()) {
-      unawaited(useEntitlement().refresh());
-    }
   }
 
   Future<void> togglePlay(BuildContext context) async {
     final item = sermon;
     if (item == null) return;
-    await playback.playTeaching(
-      item,
-      fromDownloads: fromDownloads,
-      onMembershipRequired: () {
-        if (context.mounted &&
-            (ModalRoute.isCurrentOf(context) ?? true) &&
-            TickerMode.valuesOf(context).enabled) {
-          unawaited(showPlansSheet(context, source: 'teaching_player'));
-        }
-      },
-    );
+    await playback.playTeaching(item, fromDownloads: fromDownloads);
   }
 
   Future<void> stop() async {
