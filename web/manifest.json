@@ -1,11 +1,11 @@
 {
-    "name": "Mission For Nation",
-    "short_name": "Mission",
+    "name": "Apostle Dr. Zelalem Getachew",
+    "short_name": "Apostle Zelalem",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#ffffff",
-    "description": "Mission For Nation",
+    "description": "Apostle Dr. Zelalem Getachew",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
